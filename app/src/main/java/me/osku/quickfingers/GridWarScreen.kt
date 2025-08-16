@@ -110,24 +110,39 @@ fun PlayerGrid(
 ) {
     Column(modifier.background(if (playerNum == 1) Color.Blue.copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.1f)), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Player $playerNum Score: $score")
-        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.padding(16.dp)) {
-            items(cells.size) { index ->
-                val cell = cells[index]
-                Box(
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .aspectRatio(1f)
-                        .background(
-                            when {
-                                cell.isTarget -> Color.Green
-                                cell.owner == 1 -> Color.Blue
-                                cell.owner == 2 -> Color.Red
-                                else -> Color.Gray
+        BoxWithConstraints(modifier = Modifier.padding(16.dp).fillMaxSize()) {
+            val numColumns = 3
+            val numRows = 3
+            val sizeByWidth = maxWidth / numColumns
+            val sizeByHeight = maxHeight / numRows
+            val cellSize = minOf(sizeByWidth, sizeByHeight)
+
+            Column(modifier = Modifier.align(Alignment.Center)) {
+                for (i in 0 until numRows) {
+                    Row {
+                        for (j in 0 until numColumns) {
+                            val index = i * numColumns + j
+                            if (index < cells.size) {
+                                val cell = cells[index]
+                                Box(
+                                    modifier = Modifier
+                                        .size(cellSize)
+                                        .padding(4.dp)
+                                        .background(
+                                            when {
+                                                cell.isTarget -> Color.Green
+                                                cell.owner == 1 -> Color.Blue
+                                                cell.owner == 2 -> Color.Red
+                                                else -> Color.Gray
+                                            }
+                                        )
+                                        .border(1.dp, Color.Black)
+                                        .clickable { onCellClick(cell, playerNum) }
+                                )
                             }
-                        )
-                        .border(1.dp, Color.Black)
-                        .clickable { onCellClick(cell, playerNum) }
-                )
+                        }
+                    }
+                }
             }
         }
     }

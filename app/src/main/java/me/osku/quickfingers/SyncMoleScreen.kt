@@ -28,13 +28,33 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
     var isGameRunning by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    var p1Hits by remember { mutableStateOf(0) }
+    var p1Misses by remember { mutableStateOf(0) }
+    var p2Hits by remember { mutableStateOf(0) }
+    var p2Misses by remember { mutableStateOf(0) }
+    var greenMoles by remember { mutableStateOf(0) }
+    var redMoles by remember { mutableStateOf(0) }
+    var yellowMoles by remember { mutableStateOf(0) }
+
     fun startGame() {
         player1Score = 0
         player2Score = 0
         timeLeft = 60
         isGameRunning = true
+        p1Hits = 0
+        p1Misses = 0
+        p2Hits = 0
+        p2Misses = 0
+        greenMoles = 0
+        redMoles = 0
+        yellowMoles = 0
         moles.forEach { it.job?.cancel() }
         moles = List(grid_4x5) { Mole(it) }
+        val moleTypes = listOf(
+            MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, MoleState.ACTIVE, // 45%
+            MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, MoleState.TRAP, // 45%
+            MoleState.BONUS, MoleState.BONUS // 10%
+        )
 
         // Timer
         coroutineScope.launch {
@@ -48,10 +68,21 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
                 player2Score > player1Score -> "Player 2"
                 else -> "Draw"
             }
+            val p1Accuracy = if (p1Hits + p1Misses > 0) (p1Hits.toFloat() / (p1Hits + p1Misses).toFloat() * 100).toInt() else 0
+            val p2Accuracy = if (p2Hits + p2Misses > 0) (p2Hits.toFloat() / (p2Hits + p2Misses).toFloat() * 100).toInt() else 0
             val results = mapOf(
                 "Winner" to winner,
                 "Player 1 Score" to player1Score.toString(),
-                "Player 2 Score" to player2Score.toString()
+                "Player 2 Score" to player2Score.toString(),
+                "Player 1 Hits" to p1Hits.toString(),
+                "Player 1 Misses" to p1Misses.toString(),
+                "Player 1 Accuracy" to "$p1Accuracy%",
+                "Player 2 Hits" to p2Hits.toString(),
+                "Player 2 Misses" to p2Misses.toString(),
+                "Player 2 Accuracy" to "$p2Accuracy%",
+                "Green Moles" to greenMoles.toString(),
+                "Red Moles" to redMoles.toString(),
+                "Yellow Moles" to yellowMoles.toString()
             )
             onGameEnd(results)
         }
@@ -62,17 +93,33 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
                 val availableMoles = moles.filter { it.state == MoleState.INACTIVE }
                 if (availableMoles.isNotEmpty()) {
                     val moleToActivate = availableMoles.random()
-                    val moleType = MoleState.values().random()
+                    val moleType = moleTypes.random()
+                    when (moleType) {
+                        MoleState.ACTIVE -> greenMoles++
+                        MoleState.TRAP -> redMoles++
+                        MoleState.BONUS -> yellowMoles++
+                        else -> {}
+                    }
                     val duration = when(moleType) {
                         MoleState.ACTIVE -> 1200L
                         MoleState.TRAP -> 1200L
                         MoleState.BONUS -> 500L
                         else -> 1200L
                     }
-                    moleToActivate.state = moleType
-                    moleToActivate.job = coroutineScope.launch {
-                        delay(duration)
-                        moleToActivate.state = MoleState.INACTIVE
+                    moles = moles.map { 
+                        if (it.id == moleToActivate.id) {
+                            val job = coroutineScope.launch {
+                                delay(duration)
+                                if(isGameRunning) {
+                                    moles = moles.map { m -> 
+                                        if (m.id == moleToActivate.id) m.copy(state = MoleState.INACTIVE) else m 
+                                    }
+                                }
+                            }
+                            it.copy(state = moleType, job = job)
+                        } else { 
+                            it 
+                        }
                     }
                 }
                 val delayTime = when {
@@ -88,11 +135,24 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
     fun onMoleClick(mole: Mole, player: Int) {
         if (!isGameRunning) return
 
-        val scoreChange = when (mole.state) {
-            MoleState.ACTIVE -> 100
-            MoleState.TRAP -> -200
-            MoleState.BONUS -> 500
-            MoleState.INACTIVE -> -50
+        val scoreChange: Int
+        when (mole.state) {
+            MoleState.ACTIVE -> {
+                scoreChange = 100
+                if (player == 1) p1Hits++ else p2Hits++
+            }
+            MoleState.TRAP -> {
+                scoreChange = -200
+                if (player == 1) p1Misses++ else p2Misses++
+            }
+            MoleState.BONUS -> {
+                scoreChange = 500
+                if (player == 1) p1Hits++ else p2Hits++
+            }
+            MoleState.INACTIVE -> {
+                scoreChange = -50
+                if (player == 1) p1Misses++ else p2Misses++
+            }
         }
 
         if (player == 1) {
@@ -102,8 +162,8 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
         }
 
         if(mole.state != MoleState.INACTIVE) {
-            mole.state = MoleState.INACTIVE
             mole.job?.cancel()
+            moles = moles.map { if (it.id == mole.id) it.copy(state = MoleState.INACTIVE) else it }
         }
     }
 
@@ -142,27 +202,39 @@ fun PlayerMoleGrid(
                 Text(text = "Click to Start", modifier = Modifier.clickable { startGame() })
             }
         } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                contentPadding = PaddingValues(8.dp)
-            ) {
-                items(moles.size) { index ->
-                    val mole = moles[index]
-                    Box(
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .aspectRatio(1f)
-                            .background(
-                                when (mole.state) {
-                                    MoleState.INACTIVE -> Color.Gray
-                                    MoleState.ACTIVE -> Color.Green
-                                    MoleState.TRAP -> Color.Red
-                                    MoleState.BONUS -> Color.Yellow
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val numColumns = 4
+                val numRows = 5
+                val sizeByWidth = maxWidth / numColumns
+                val sizeByHeight = maxHeight / numRows
+                val cellSize = minOf(sizeByWidth, sizeByHeight)
+
+                Column(modifier = Modifier.align(Alignment.Center)) {
+                    for (i in 0 until numRows) {
+                        Row {
+                            for (j in 0 until numColumns) {
+                                val index = i * numColumns + j
+                                if (index < moles.size) {
+                                    val mole = moles[index]
+                                    Box(
+                                        modifier = Modifier
+                                            .size(cellSize)
+                                            .padding(4.dp)
+                                            .background(
+                                                when (mole.state) {
+                                                    MoleState.INACTIVE -> Color.Gray
+                                                    MoleState.ACTIVE -> Color.Green
+                                                    MoleState.TRAP -> Color.Red
+                                                    MoleState.BONUS -> Color.Yellow
+                                                }
+                                            )
+                                            .border(1.dp, Color.Black)
+                                            .clickable { onMoleClick(mole, playerNum) }
+                                    )
                                 }
-                            )
-                            .border(1.dp, Color.Black)
-                            .clickable { onMoleClick(mole, playerNum) }
-                    )
+                            }
+                        }
+                    }
                 }
             }
         }

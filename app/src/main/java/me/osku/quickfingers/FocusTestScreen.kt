@@ -55,15 +55,22 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit) {
             }
             round++
             gameState = GameState.COUNTDOWN
-            message = "Get ready..."
-            boxColor = Color.Gray
-            delay(1000)
-            message = "3"
-            delay(1000)
-            message = "2"
-            delay(1000)
-            message = "1"
-            delay(1000)
+
+            if (round == 1) {
+                message = "Get ready..."
+                boxColor = Color.Gray
+                delay(1000)
+                message = "3"
+                delay(1000)
+                message = "2"
+                delay(1000)
+                message = "1"
+                delay(1000)
+            } else {
+                boxColor = Color.Red
+                message = ""
+                delay(1000)
+            }
 
             gameState = GameState.WAITING
             message = "Wait for green"
