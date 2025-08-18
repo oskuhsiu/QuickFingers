@@ -50,11 +50,12 @@ fun AppContent() {
             MainScreen { selectedMode -> gameMode = selectedMode }
         } else {
             when (currentGameMode) {
-                GameMode.FOCUS_TEST -> FocusTestScreen { gameResults -> results = gameResults }
-                GameMode.WHAC_A_MOLE -> WhacAMoleScreen { gameResults -> results = gameResults }
-                GameMode.REACTION_DUEL -> ReactionDuelScreen { gameResults -> results = gameResults }
-                GameMode.GRID_WAR -> GridWarScreen { gameResults -> results = gameResults }
-                GameMode.SYNC_MOLE -> SyncMoleScreen { gameResults -> results = gameResults }
+                GameMode.FOCUS_TEST -> FocusTestScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
+                GameMode.WHAC_A_MOLE -> WhacAMoleScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
+                GameMode.DISTRACTION_FOCUS -> DistractionFocusScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
+                GameMode.REACTION_DUEL -> ReactionDuelScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
+                GameMode.GRID_WAR -> GridWarScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
+                GameMode.SYNC_MOLE -> SyncMoleScreen(onGameEnd = { gameResults -> results = gameResults }, onBack = { gameMode = null })
             }
         }
     }

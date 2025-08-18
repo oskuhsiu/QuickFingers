@@ -1,5 +1,6 @@
 package me.osku.quickfingers
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,13 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 @Composable
-fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
+fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit) {
     val grid_4x5 = 20
     var player1Score by remember { mutableStateOf(0) }
     var player2Score by remember { mutableStateOf(0) }
@@ -35,6 +37,8 @@ fun SyncMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
     var greenMoles by remember { mutableStateOf(0) }
     var redMoles by remember { mutableStateOf(0) }
     var yellowMoles by remember { mutableStateOf(0) }
+
+    BackHandler(onBack = onBack)
 
     fun startGame() {
         player1Score = 0
@@ -194,12 +198,12 @@ fun PlayerMoleGrid(
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            Text(text = "Time: $timeLeft")
-            Text(text = "Score: $score")
+            Text(text = "Time: $timeLeft", fontSize = 24.sp)
+            Text(text = "Score: $score", fontSize = 24.sp)
         }
         if (!isGameRunning) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Click to Start", modifier = Modifier.clickable { startGame() })
+                Text(text = "Click to Start", fontSize = 24.sp, modifier = Modifier.clickable { startGame() })
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

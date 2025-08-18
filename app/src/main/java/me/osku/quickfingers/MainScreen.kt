@@ -60,6 +60,7 @@ fun GameModeCard(gameMode: GameMode, modifier: Modifier = Modifier, onClick: () 
         GameMode.REACTION_DUEL -> Pair(Color(0xFFF44336), "Reaction Duel")
         GameMode.GRID_WAR -> Pair(Color(0xFF2196F3), "Grid War")
         GameMode.SYNC_MOLE -> Pair(Color(0xFF9C27B0), "Sync Mole")
+        GameMode.DISTRACTION_FOCUS -> Pair(Color(0xFFE91E63), "Distraction Focus")
     }
 
     Column(
@@ -84,6 +85,7 @@ fun GameModeCard(gameMode: GameMode, modifier: Modifier = Modifier, onClick: () 
 enum class GameMode {
     FOCUS_TEST,
     WHAC_A_MOLE,
+    DISTRACTION_FOCUS,
     REACTION_DUEL,
     GRID_WAR,
     SYNC_MOLE

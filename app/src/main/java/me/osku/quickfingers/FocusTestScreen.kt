@@ -1,5 +1,6 @@
 package me.osku.quickfingers
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -24,7 +26,7 @@ enum class GameState {
 }
 
 @Composable
-fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit) {
+fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit) {
     var gameState by remember { mutableStateOf(GameState.IDLE) }
     var boxColor by remember { mutableStateOf(Color.Gray) }
     var message by remember { mutableStateOf("Click the square to start") }
@@ -33,6 +35,8 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit) {
     var reactionTime by remember { mutableStateOf(0L) }
     val reactionTimes = remember { mutableListOf<Long>() }
     var earlyClicks by remember { mutableStateOf(0) }
+
+    BackHandler(onBack = onBack)
 
     val coroutineScope = rememberCoroutineScope()
     var gameJob by remember { mutableStateOf<Job?>(null) }
@@ -134,14 +138,14 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = if (round > 0) "Round: $round/$totalRounds" else "")
+        Text(text = if (round > 0) "Round: $round/$totalRounds" else "", fontSize = 20.sp)
         Spacer(modifier = Modifier.height(20.dp))
         Box(
             modifier = Modifier
-                .size(200.dp)
+                .size(300.dp)
                 .background(boxColor)
         )
         Spacer(modifier = Modifier.height(20.dp))
-        Text(text = message)
+        Text(text = message, fontSize = 24.sp)
     }
 }

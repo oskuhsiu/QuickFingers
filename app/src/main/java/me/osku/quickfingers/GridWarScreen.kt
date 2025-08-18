@@ -1,5 +1,6 @@
 package me.osku.quickfingers
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -21,7 +23,7 @@ import kotlin.random.Random
 data class GridCell(val id: Int, var owner: Int? = null, var isTarget: Boolean = false)
 
 @Composable
-fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit) {
+fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit) {
     val gridSize = 9
     var cells by remember { mutableStateOf(List(gridSize) { GridCell(it) }) }
     var player1Score by remember { mutableStateOf(0) }
@@ -32,7 +34,14 @@ fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     var gameJob by remember { mutableStateOf<Job?>(null) }
 
+    var playerInError by remember { mutableStateOf<Int?>(null) }
+    var errorCellId by remember { mutableStateOf<Int?>(null) }
+
+    BackHandler(onBack = onBack)
+
     fun startNewRound() {
+        playerInError = null
+        errorCellId = null
         if (currentRound >= totalRounds) {
             val winner = when {
                 player1Score > player2Score -> "Player 1"
@@ -49,7 +58,12 @@ fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit) {
         currentRound++
         isRoundActive = true
         val availableCells = cells.filter { it.owner == null }
-        if (availableCells.isEmpty()) return
+        if (availableCells.isEmpty()) {
+            // End game if no cells are available
+            currentRound = totalRounds
+            startNewRound()
+            return
+        }
 
         val targetCell = availableCells.random()
         cells = cells.map { if (it.id == targetCell.id) it.copy(isTarget = true) else it }
@@ -64,21 +78,27 @@ fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit) {
     }
 
     fun onCellClick(cell: GridCell, player: Int) {
-        if (!isRoundActive || !cell.isTarget) {
-            if(isRoundActive && !cell.isTarget) { // early click
-                val otherPlayer = if (player == 1) 2 else 1
-                val targetCell = cells.find { it.isTarget } ?: return
-                cells = cells.map { 
-                    if (it.id == targetCell.id) it.copy(owner = otherPlayer, isTarget = false) else it
-                }
-                if (otherPlayer == 1) player1Score++ else player2Score++
-                isRoundActive = false
-                gameJob?.cancel()
-                coroutineScope.launch { delay(1000); startNewRound() }
+        if (!isRoundActive) return
+
+        if (!cell.isTarget) { // Incorrect click (not the target cell)
+            val otherPlayer = if (player == 1) 2 else 1
+            val targetCell = cells.find { it.isTarget } ?: return
+            
+            playerInError = player
+            errorCellId = cell.id
+
+            cells = cells.map { 
+                if (it.id == targetCell.id) it.copy(owner = otherPlayer, isTarget = false) else it
             }
+            if (otherPlayer == 1) player1Score++ else player2Score++
+            
+            isRoundActive = false
+            gameJob?.cancel()
+            coroutineScope.launch { delay(1000); startNewRound() }
             return
         }
 
+        // Correct click
         cells = cells.map { 
             if (it.id == cell.id) it.copy(owner = player, isTarget = false) else it
         }
@@ -94,9 +114,9 @@ fun GridWarScreen(onGameEnd: (Map<String, String>) -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         // Player 2
-        PlayerGrid(Modifier.weight(1f).graphicsLayer(rotationZ = 180f), cells, player2Score, 2, ::onCellClick)
+        PlayerGrid(Modifier.weight(1f).graphicsLayer(rotationZ = 180f), cells, player2Score, 2, playerInError, errorCellId, ::onCellClick)
         // Player 1
-        PlayerGrid(Modifier.weight(1f), cells, player1Score, 1, ::onCellClick)
+        PlayerGrid(Modifier.weight(1f), cells, player1Score, 1, playerInError, errorCellId, ::onCellClick)
     }
 }
 
@@ -106,10 +126,12 @@ fun PlayerGrid(
     cells: List<GridCell>,
     score: Int,
     playerNum: Int,
+    playerInError: Int?,
+    errorCellId: Int?,
     onCellClick: (GridCell, Int) -> Unit
 ) {
     Column(modifier.background(if (playerNum == 1) Color.Blue.copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.1f)), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Player $playerNum Score: $score")
+        Text("Player $playerNum Score: $score", fontSize = 24.sp)
         BoxWithConstraints(modifier = Modifier.padding(16.dp).fillMaxSize()) {
             val numColumns = 3
             val numRows = 3
@@ -124,18 +146,18 @@ fun PlayerGrid(
                             val index = i * numColumns + j
                             if (index < cells.size) {
                                 val cell = cells[index]
+                                val backgroundColor = when {
+                                    playerInError == playerNum && cell.id == errorCellId -> Color.Yellow // Error hint for the player who made the mistake
+                                    cell.isTarget -> Color.Green
+                                    cell.owner == 1 -> Color.Blue
+                                    cell.owner == 2 -> Color.Red
+                                    else -> Color.Gray
+                                }
                                 Box(
                                     modifier = Modifier
                                         .size(cellSize)
                                         .padding(4.dp)
-                                        .background(
-                                            when {
-                                                cell.isTarget -> Color.Green
-                                                cell.owner == 1 -> Color.Blue
-                                                cell.owner == 2 -> Color.Red
-                                                else -> Color.Gray
-                                            }
-                                        )
+                                        .background(backgroundColor)
                                         .border(1.dp, Color.Black)
                                         .clickable { onCellClick(cell, playerNum) }
                                 )

@@ -1,5 +1,6 @@
 package me.osku.quickfingers
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,7 +30,7 @@ enum class MoleState {
 data class Mole(val id: Int, var state: MoleState = MoleState.INACTIVE, var job: Job? = null)
 
 @Composable
-fun WhacAMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
+fun WhacAMoleScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit) {
     val grid_4x5 = 20
     var score by remember { mutableStateOf(0) }
     var timeLeft by remember { mutableStateOf(60) }
@@ -41,6 +43,8 @@ fun WhacAMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
     var greenMoles by remember { mutableStateOf(0) }
     var redMoles by remember { mutableStateOf(0) }
     var yellowMoles by remember { mutableStateOf(0) }
+
+    BackHandler(onBack = onBack)
 
     fun startGame() {
         score = 0
@@ -167,12 +171,12 @@ fun WhacAMoleScreen(onGameEnd: (Map<String, String>) -> Unit) {
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceAround
         ) {
-            Text(text = "Time: $timeLeft")
-            Text(text = "Score: $score")
+            Text(text = "Time: $timeLeft", fontSize = 24.sp)
+            Text(text = "Score: $score", fontSize = 24.sp)
         }
         if (!isGameRunning) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Click to Start", modifier = Modifier.clickable { startGame() })
+                Text(text = "Click to Start", fontSize = 24.sp, modifier = Modifier.clickable { startGame() })
             }
         } else {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
