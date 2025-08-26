@@ -4,17 +4,21 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import me.osku.quickfingers.ui.theme.*
 
 enum class GameState {
     IDLE,
@@ -71,20 +75,20 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit
                 message = "1"
                 delay(1000)
             } else {
-                boxColor = Color.Red
+                boxColor = BrightRed
                 message = ""
                 delay(1000)
             }
 
             gameState = GameState.WAITING
             message = "Wait for green"
-            boxColor = Color.Red
+            boxColor = BrightRed
             val waitTime = Random.nextLong(2000, 5000)
             delay(waitTime)
 
             gameState = GameState.REACTION
             message = "Click!"
-            boxColor = Color.Green
+            boxColor = BrightGreen
             reactionTime = System.currentTimeMillis()
         }
     }
@@ -105,7 +109,7 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit
         gameJob = coroutineScope.launch {
             gameState = GameState.EARLY_CLICK
             message = "Too early!"
-            boxColor = Color.Blue // Or some other indicator color
+            boxColor = BrightBlue
             delay(1500)
             nextRound()
         }
@@ -127,6 +131,7 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(SkyBlue)
             .clickable {
                 when (gameState) {
                     GameState.IDLE -> startGame()
@@ -134,18 +139,30 @@ fun FocusTestScreen(onGameEnd: (Map<String, String>) -> Unit, onBack: () -> Unit
                     GameState.REACTION -> handleSuccessClick()
                     else -> {}
                 }
-            },
+            }
+            .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(text = if (round > 0) "Round: $round/$totalRounds" else "", fontSize = 20.sp)
+        Text(
+            text = if (round > 0) "Round: $round/$totalRounds" else "", 
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = BrightPurple
+        )
         Spacer(modifier = Modifier.height(20.dp))
         Box(
             modifier = Modifier
                 .size(300.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(boxColor)
         )
         Spacer(modifier = Modifier.height(20.dp))
-        Text(text = message, fontSize = 24.sp)
+        Text(
+            text = message, 
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
     }
 }

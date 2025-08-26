@@ -1,5 +1,6 @@
 package me.osku.quickfingers
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,10 +14,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.osku.quickfingers.ui.theme.*
 
 @Composable
 fun MainScreen(onModeSelected: (GameMode) -> Unit) {
@@ -25,7 +28,7 @@ fun MainScreen(onModeSelected: (GameMode) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF0F8FF))
+            .background(SkyBlue)
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -33,7 +36,7 @@ fun MainScreen(onModeSelected: (GameMode) -> Unit) {
             text = "Quick Fingers",
             fontSize = 48.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF00BFFF)
+            color = BrightPurple
         )
         Spacer(modifier = Modifier.height(32.dp))
         BoxWithConstraints {
@@ -55,12 +58,12 @@ fun MainScreen(onModeSelected: (GameMode) -> Unit) {
 @Composable
 fun GameModeCard(gameMode: GameMode, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val (color, name) = when (gameMode) {
-        GameMode.FOCUS_TEST -> Pair(Color(0xFFFFC107), "Focus Test")
-        GameMode.WHAC_A_MOLE -> Pair(Color(0xFF4CAF50), "Whac-A-Mole")
-        GameMode.REACTION_DUEL -> Pair(Color(0xFFF44336), "Reaction Duel")
-        GameMode.GRID_WAR -> Pair(Color(0xFF2196F3), "Grid War")
-        GameMode.SYNC_MOLE -> Pair(Color(0xFF9C27B0), "Sync Mole")
-        GameMode.DISTRACTION_FOCUS -> Pair(Color(0xFFE91E63), "Distraction Focus")
+        GameMode.FOCUS_TEST -> Pair(BrightYellow, "Focus Test")
+        GameMode.WHAC_A_MOLE -> Pair(BrightGreen, "Whac-A-Mole")
+        GameMode.REACTION_DUEL -> Pair(BrightRed, "Reaction Duel")
+        GameMode.GRID_WAR -> Pair(BrightBlue, "Grid War")
+        GameMode.SYNC_MOLE -> Pair(BrightPurple, "Sync Mole")
+        GameMode.DISTRACTION_FOCUS -> Pair(Coral, "Distraction Focus")
     }
 
     Column(
